@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>FileFusion — Smart Document Scanner & PDF Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Optional progressive enhancement for external complex PDFs when online; app also has built-in pure-JS offline PDF/ZIP/Office engines -->
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" onerror="window.__ffOfflineLibs=true"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" onerror="window.__ffOfflineLibs=true"></script>
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTHENTICATION & MULTI-ACCOUNT PORTAL -->
+  <section id="authGate" class="auth-gate">
+    <div class="auth-shell">
+      <div class="auth-hero">
+        <div class="brand-badge">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none">
+              <rect x="3" y="3" width="30" height="30" rx="9" fill="currentColor" opacity="0.14"/>
+              <path d="M11 9h10l6 6v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M21 9v6h6M13 19h10M13 23h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <h1>FileFusion</h1>
+            <p class="brand-sub">Scan • Transform • Compare • Vault</p>
+          </div>
+        </div>
+
+        <div id="authGreetingBox" class="auth-greeting-card">
+          <div class="greeting-pill" id="authGreetingLabel">Good Evening</div>
+          <h2 id="authHeroHeadline">Your all-in-one document studio &amp; smart scanner.</h2>
+          <p class="auth-hero-copy">
+            Scan photos with 4-corner perspective correction, convert across PDF, Office &amp; next-gen images,
+            compress to an exact target size, compare documents side-by-side, and keep every file &amp; timestamped activity in your personal vault.
+          </p>
+          <div class="auth-clock-bar">
+            <span id="authLiveDate">--</span>
+            <span class="dot-sep">•</span>
+            <span id="authLiveClock">--:--:--</span>
+          </div>
+        </div>
+
+        <div class="auth-theme-row">
+          <span class="mini-label">Theme Preview:</span>
+          <div class="theme-pills" role="group" aria-label="Select Theme">
+            <button type="button" class="theme-pill active" data-theme-btn="light">
+              <span class="swatch swatch-light"></span> White Light
+            </button>
+            <button type="button" class="theme-pill" data-theme-btn="blue">
+              <span class="swatch swatch-blue"></span> Light Blue
+            </button>
+            <button type="button" class="theme-pill" data-theme-btn="dark">
+              <span class="swatch swatch-dark"></span> Dark Shade
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="signup">Create Account</button>
+          <button type="button" class="auth-tab" data-auth-tab="login">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="accounts">Saved Accounts (<span id="savedAccCount">0</span>)</button>
+        </div>
+
+        <!-- Sign Up Form -->
+        <form id="signupForm" class="auth-form active" autocomplete="off">
+          <h3>Create your FileFusion Vault</h3>
+          <p class="form-hint">Each account gets isolated web storage, theme preferences, and a real-time activity audit trail.</p>
+          <label class="field">
+            <span>Username</span>
+            <input type="text" id="signupUsername" required minlength="2" maxlength="32" placeholder="e.g. aarav_studio" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" id="signupPassword" required minlength="4" placeholder="Minimum 4 characters" />
+          </label>
+          <label class="field">
+            <span>Preferred Theme</span>
+            <select id="signupTheme">
+              <option value="light">White Light (Clean Studio)</option>
+              <option value="blue">Light Blue (Sky Breeze)</option>
+              <option value="dark">Dark Shade (Midnight Obsidian)</option>
+            </select>
+          </label>
+          <div id="signupError" class="form-error" hidden></div>
+          <button type="submit" class="btn btn-primary btn-block">Create Account &amp; Enter Studio</button>
+        </form>
+
+        <!-- Sign In Form -->
+        <form id="loginForm" class="auth-form" autocomplete="off">
+          <h3>Welcome back to FileFusion</h3>
+          <p class="form-hint">Sign in with an existing account username and password.</p>
+          <label class="field">
+            <span>Username</span>
+            <input type="text" id="loginUsername" required placeholder="Enter your username" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" id="loginPassword" required placeholder="Enter your password" />
+          </label>
+          <div id="loginError" class="form-error" hidden></div>
+          <button type="submit" class="btn btn-primary btn-block">Unlock Vault</button>
+        </form>
+
+        <!-- Multi-Account Quick Switcher -->
+        <div id="savedAccountsPane" class="auth-form">
+          <h3>Multi-Account Access</h3>
+          <p class="form-hint">Switch between registered accounts on this device. Password verification keeps each vault protected.</p>
+          <div id="authAccountList" class="saved-account-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" class="app-shell" hidden>
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Toggle Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="topbar-brand" data-nav="dashboard" role="button" tabindex="0">
+          <span class="brand-logo sm" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none">
+              <rect x="3" y="3" width="30" height="30" rx="9" fill="currentColor" opacity="0.14"/>
+              <path d="M11 9h10l6 6v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2.2"/>
+              <path d="M21 9v6h6M13 19h10M13 23h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <strong>FileFusion</strong>
+            <span class="tagline">Scanner &amp; PDF Studio</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-greeting">
+        <span id="liveGreetingText" class="greeting-main">Good Evening, User</span>
+        <span id="liveClockText" class="greeting-time">--</span>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Strictly 3 Themes -->
+        <div class="theme-switcher" role="group" aria-label="Theme Switcher">
+          <button type="button" class="theme-chip" data-theme-btn="light" title="White Light Theme">
+            <span class="swatch swatch-light"></span><span class="hide-sm">White</span>
+          </button>
+          <button type="button" class="theme-chip" data-theme-btn="blue" title="Light Blue Theme">
+            <span class="swatch swatch-blue"></span><span class="hide-sm">Light Blue</span>
+          </button>
+          <button type="button" class="theme-chip" data-theme-btn="dark" title="Dark Shade Theme">
+            <span class="swatch swatch-dark"></span><span class="hide-sm">Dark</span>
+          </button>
+        </div>
+
+        <!-- Account Switcher Dropdown Trigger -->
+        <div class="account-menu-wrap">
+          <button id="accountBtn" type="button" class="account-pill">
+            <span id="accountAvatar" class="avatar">U</span>
+            <span class="account-meta hide-sm">
+              <strong id="accountNameLabel">User</strong>
+              <small id="accountStorageMini">0 KB used</small>
+            </span>
+            <svg class="chev" viewBox="0 0 20 20" fill="currentColor"><path d="M5.5 7.5l4.5 4.5 4.5-4.5"/></svg>
+          </button>
+          <div id="accountDropdown" class="account-dropdown" hidden>
+            <div class="dropdown-head">
+              <strong id="dropUser">User</strong>
+              <small id="dropCreated">Created: --</small>
+            </div>
+            <div class="dropdown-section-label">Switch / Add Account</div>
+            <div id="dropdownAccountsList" class="dropdown-accounts"></div>
+            <div class="dropdown-actions">
+              <button type="button" id="addAnotherAccBtn" class="btn btn-ghost btn-sm btn-block">+ Create / Add Account</button>
+              <button type="button" id="signOutBtn" class="btn btn-danger-soft btn-sm btn-block">Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace-frame">
+      <!-- Sidebar Navigation -->
+      <aside id="sidebar" class="sidebar">
+        <nav class="nav-list" aria-label="Main Navigation">
+          <button type="button" class="nav-item active" data-nav="dashboard">
+            <span class="nav-ico">🏠</span><span>Studio Home</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="scanner">
+            <span class="nav-ico">📷</span><span>Photo Scanner</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="tools">
+            <span class="nav-ico">🛠️</span><span>All PDF &amp; Doc Tools</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="compare">
+            <span class="nav-ico">⚖️</span><span>Side-by-Side Compare</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="flows">
+            <span class="nav-ico">⚡</span><span>Fusion Flows</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="storage">
+            <span class="nav-ico">🗄️</span><span>My Space &amp; Vault</span>
+            <span id="storageCountBadge" class="nav-badge">0</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="activity">
+            <span class="nav-ico">🕒</span><span>Activity &amp; Audit</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-storage-card">
+          <div class="storage-card-head">
+            <span>Web Storage Space</span>
+            <strong id="sidebarStoragePct">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div id="sidebarStorageBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <small id="sidebarStorageText">0 KB of 1 GB used</small>
+        </div>
+
+        <div class="sidebar-masterpiece-tip">
+          <strong>✨ Top 6 Masterpiece Engine</strong>
+          <p>4-Corner Warp, Target-Size Autopilot, OCR Extract, Pixel Diff, Fusion Flows &amp; QR Share Vault.</p>
+        </div>
+      </aside>
+
+      <!-- Main Content Views -->
+      <main class="main-content">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <div class="hero-banner">
+            <div class="hero-banner-copy">
+              <span class="pill-tag">FileFusion Workspace</span>
+              <h2 id="dashWelcomeTitle">Welcome back! Ready to scan &amp; fuse documents?</h2>
+              <p id="dashAccountMeta">Account created on --</p>
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn-primary" data-nav="scanner">📷 Open Photo Scanner</button>
+                <button type="button" class="btn btn-secondary" data-open-tool="convert">🔄 Convert PDF &amp; Docs</button>
+                <button type="button" class="btn btn-ghost" data-nav="compare">⚖️ Compare Side-by-Side</button>
+              </div>
+            </div>
+            <div class="hero-stats-grid">
+              <div class="stat-box">
+                <span class="stat-label">Stored Files</span>
+                <strong id="statFiles">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Scans Created</span>
+                <strong id="statScans">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Actions Logged</span>
+                <strong id="statActions">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Space Used</span>
+                <strong id="statSpace">0 KB</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool Search & Filter -->
+          <div class="section-header">
+            <div>
+              <h3>Complete Document &amp; PDF Toolkit</h3>
+              <p>Every iLovePDF operation + Scanner + Crop + Side-by-Side Compare, working with Device &amp; Web Storage files.</p>
+            </div>
+            <div class="tool-search-wrap">
+              <input type="search" id="toolSearchInput" placeholder="Search tools (e.g. avif, compress, repair, sign)..." />
+            </div>
+          </div>
+
+          <div class="category-pills" id="toolCategoryPills">
+            <button type="button" class="cat-pill active" data-cat="all">All Tools</button>
+            <button type="button" class="cat-pill" data-cat="scan">Scan &amp; Compare</button>
+            <button type="button" class="cat-pill" data-cat="organize">Split, Merge &amp; Organize</button>
+            <button type="button" class="cat-pill" data-cat="convert">Convert (Bidirectional)</button>
+            <button type="button" class="cat-pill" data-cat="enhance">Edit, Sign &amp; Security</button>
+          </div>
+
+          <div id="dashboardToolsGrid" class="tools-grid"></div>
+
+          <!-- Top 6 Masterpiece Innovations Showcase -->
+          <div class="section-header" style="margin-top: 2rem;">
+            <div>
+              <h3>🌟 Top 6 Masterpiece Innovations Built Into FileFusion</h3>
+              <p>Designed to elevate FileFusion beyond an ordinary PDF utility into an intelligent document studio.</p>
+            </div>
+          </div>
+          <div class="masterpiece-grid">
+            <article class="masterpiece-card" data-nav="scanner">
+              <span class="mp-num">01</span>
+              <h4>4-Corner Perspective Warp &amp; Magic Ink</h4>
+              <p>Drag 4 perspective corners on angled camera photos to flatten pages mathematically and apply adaptive illumination enhancement.</p>
+            </article>
+            <article class="masterpiece-card" data-open-tool="compress">
+              <span class="mp-num">02</span>
+              <h4>Target-Size Compression Autopilot</h4>
+              <p>Enter an exact KB/MB budget (e.g., 250 KB) and our binary-search optimizer calibrates DPI &amp; quality to meet your target automatically.</p>
+            </article>
+            <article class="masterpiece-card" data-nav="compare">
+              <span class="mp-num">03</span>
+              <h4>Synchronized Side-by-Side &amp; Pixel Diff</h4>
+              <p>Compare two documents side-by-side with synced zoom, pixel-level red/cyan diff heatmap, similarity score, and text diffing.</p>
+            </article>
+            <article class="masterpiece-card" data-open-tool="extract">
+              <span class="mp-num">04</span>
+              <h4>Smart Text / OCR &amp; Page Range Extractor</h4>
+              <p>Extract custom page ranges (e.g. 1-3, 5, 8-10), embedded text layers, or scanned contrast text into editable transcripts.</p>
+            </article>
+            <article class="masterpiece-card" data-nav="flows">
+              <span class="mp-num">05</span>
+              <h4>Fusion Flows (Batch Pipeline Builder)</h4>
+              <p>Chain Scan → Crop → Watermark → Compress → Protect into reusable 1-click automated document pipelines.</p>
+            </article>
+            <article class="masterpiece-card" data-nav="storage">
+              <span class="mp-num">06</span>
+              <h4>QR Share Vault &amp; Self-Contained Share Pass</h4>
+              <p>Generate visual QR share cards, Web Share bundles, and portable encrypted viewer passes for any saved or scanned file.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 2: DOCUMENT SCANNER -->
+        <section id="view-scanner" class="view">
+          <div class="section-header">
+            <div>
+              <h2>📷 Smart Photo &amp; Document Scanner</h2>
+              <p>Capture via live camera, browse from device, or pick from Web Storage — crop 4 corners, enhance ink, and build multi-page documents.</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" id="scanCameraBtn" class="btn btn-primary">📸 Start Live Camera</button>
+              <label class="btn btn-secondary file-btn">
+                📁 Upload Photo(s)
+                <input type="file" id="scanFileInput" accept="image/*" multiple hidden />
+              </label>
+              <button type="button" id="scanFromStorageBtn" class="btn btn-ghost">🗄️ From Web Storage</button>
+              <button type="button" id="scanDemoBtn" class="btn btn-ghost">✨ Load Sample Receipt</button>
+            </div>
+          </div>
+
+          <div class="scanner-layout">
+            <!-- Left: Live Canvas & 4-Corner Perspective Cropper -->
+            <div class="scanner-stage-card">
+              <div id="cameraOverlay" class="camera-overlay" hidden>
+                <video id="cameraVideo" autoplay playsinline muted></video>
+                <div class="camera-controls">
+                  <button type="button" id="captureFrameBtn" class="btn btn-primary">Snap Page</button>
+                  <button type="button" id="stopCameraBtn" class="btn btn-danger-soft">Close Camera</button>
+                </div>
+              </div>
+
+              <div class="canvas-stage" id="scannerCanvasWrap">
+                <canvas id="scannerCanvas"></canvas>
+                <div id="scannerEmptyState" class="empty-stage">
+                  <div class="empty-ico">📄</div>
+                  <h4>No photo loaded in scanner yet</h4>
+                  <p>Start your camera, upload photos from your device, pick from Web Storage, or try the sample scan above.</p>
+                </div>
+              </div>
+
+              <div class="scanner-bar">
+                <div class="corner-hint">💡 Drag the <strong>4 blue corner handles</strong> on the image to align document edges, then click <strong>Apply Perspective Crop</strong>.</div>
+                <div class="scanner-bar-btns">
+                  <button type="button" id="resetCornersBtn" class="btn btn-ghost btn-sm">Reset Corners</button>
+                  <button type="button" id="applyWarpBtn" class="btn btn-primary btn-sm">✂️ Apply Perspective Crop</button>
+                  <button type="button" id="rotateScanBtn" class="btn btn-secondary btn-sm">↻ Rotate 90°</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Scanner Enhancements & Multi-Page Batch -->
+            <div class="scanner-controls-card">
+              <h4>Scanner Enhancement Filters</h4>
+              <div class="filter-chips" id="scanFilterChips">
+                <button type="button" class="filter-chip active" data-filter="original">Original</button>
+                <button type="button" class="filter-chip" data-filter="magic">Magic Color</button>
+                <button type="button" class="filter-chip" data-filter="bw">Crisp B&amp;W Doc</button>
+                <button type="button" class="filter-chip" data-filter="gray">Grayscale</button>
+                <button type="button" class="filter-chip" data-filter="whiteboard">Whiteboard Boost</button>
+              </div>
+
+              <div class="slider-group">
+                <label>Brightness <span id="scanBrightVal">0</span>
+                  <input type="range" id="scanBright" min="-60" max="60" value="0" />
+                </label>
+                <label>Contrast <span id="scanContrastVal">0</span>
+                  <input type="range" id="scanContrast" min="-50" max="80" value="10" />
+                </label>
+              </div>
+
+              <div class="scan-page-actions">
+                <button type="button" id="addScanPageBtn" class="btn btn-primary btn-block">➕ Add Current Page to Document Batch</button>
+              </div>
+
+              <div class="batch-header">
+                <h4>Scanned Pages Batch (<span id="scanBatchCount">0</span>)</h4>
+                <button type="button" id="clearBatchBtn" class="btn btn-ghost btn-xs">Clear</button>
+              </div>
+              <div id="scanBatchList" class="scan-batch-list">
+                <p class="muted-small">Add 1 or more scanned pages to export as PDF, DOCX, HTML, or Images.</p>
+              </div>
+
+              <div class="scan-export-box">
+                <label class="field">
+                  <span>Document Name</span>
+                  <input type="text" id="scanDocName" value="Scanned_Document" />
+                </label>
+                <label class="field">
+                  <span>Export / Save Format</span>
+                  <select id="scanExportFormat">
+                    <option value="pdf">PDF Document (.pdf)</option>
+                    <option value="docx">Word Document (.docx)</option>
+                    <option value="html">Web Page (.html)</option>
+                    <option value="jpg">JPG Image (.jpg / .zip)</option>
+                    <option value="avif">AVIF Image (.avif)</option>
+                    <option value="png">PNG Image (.png)</option>
+                  </select>
+                </label>
+                <div class="export-btn-pair">
+                  <button type="button" id="saveScanToStorageBtn" class="btn btn-primary">🗄️ Save to My Space</button>
+                  <button type="button" id="downloadScanBtn" class="btn btn-secondary">⬇️ Download</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: ALL PDF & DOCUMENT TOOLS WORKBENCH -->
+        <section id="view-tools" class="view">
+          <div class="tools-workbench-shell">
+            <aside class="tool-selector-rail">
+              <h4>Select Operation</h4>
+              <div id="toolRailButtons" class="tool-rail-list"></div>
+            </aside>
+
+            <div class="tool-active-panel">
+              <div class="tool-banner">
+                <div>
+                  <span id="activeToolBadge" class="pill-tag">PDF Tool</span>
+                  <h2 id="activeToolTitle">Merge Documents</h2>
+                  <p id="activeToolDesc">Combine multiple PDFs, images, or documents into a single organized PDF.</p>
+                </div>
+              </div>
+
+              <!-- Dual Source Picker: Device + Web Storage -->
+              <div class="source-picker-card">
+                <div class="source-dropzone" id="toolDropzone">
+                  <div class="dropzone-ico">📂</div>
+                  <div>
+                    <strong>Drop files here or choose a source</strong>
+                    <p>Supports PDF, JPG, JPEG, PNG, AVIF, WebP, DOCX, XLSX, PPTX, HTML, TXT, CSV</p>
+                  </div>
+                  <div class="source-btns">
+                    <label class="btn btn-primary file-btn">
+                      💻 Browse Device
+                      <input type="file" id="toolDeviceInput" multiple hidden />
+                    </label>
+                    <button type="button" id="toolStoragePickBtn" class="btn btn-secondary">🗄️ Browse Web Storage</button>
+                  </div>
+                </div>
+
+                <!-- Loaded Input Files List -->
+                <div id="toolInputList" class="tool-input-list"></div>
+              </div>
+
+              <!-- Dynamic Tool Configuration & Custom Page Range Controls -->
+              <div id="toolConfigPanel" class="tool-config-card"></div>
+
+              <!-- Visual Page Selector / Preview Strip -->
+              <div id="toolPageStripCard" class="tool-pages-card" hidden>
+                <div class="batch-header">
+                  <div>
+                    <h4>Page Selection &amp; Live Order</h4>
+                    <p class="muted-small">Click pages to toggle selection, or type custom ranges (e.g. <code>1-3, 5</code>).</p>
+                  </div>
+                  <div class="range-quick-btns">
+                    <button type="button" class="btn btn-ghost btn-xs" id="selAllPagesBtn">All</button>
+                    <button type="button" class="btn btn-ghost btn-xs" id="selOddPagesBtn">Odd</button>
+                    <button type="button" class="btn btn-ghost btn-xs" id="selEvenPagesBtn">Even</button>
+                    <button type="button" class="btn btn-ghost btn-xs" id="selNonePagesBtn">None</button>
+                  </div>
+                </div>
+                <div id="toolPagesGrid" class="pages-thumb-grid"></div>
+              </div>
+
+              <!-- Execute & Result Card -->
+              <div class="tool-execute-bar">
+                <div class="output-name-wrap">
+                  <label>Output File Name:
+                    <input type="text" id="toolOutputName" placeholder="FileFusion_Output" />
+                  </label>
+                </div>
+                <div class="execute-btns">
+                  <button type="button" id="runToolBtn" class="btn btn-primary btn-lg">⚡ Run Operation</button>
+                </div>
+              </div>
+
+              <div id="toolResultCard" class="tool-result-card" hidden>
+                <div class="result-head">
+                  <div>
+                    <span class="pill-tag success">Completed</span>
+                    <h4 id="resultTitle">Output Ready</h4>
+                    <p id="resultMeta">--</p>
+                  </div>
+                  <div class="result-actions">
+                    <button type="button" id="resultSaveBtn" class="btn btn-primary">🗄️ Save to Space</button>
+                    <button type="button" id="resultDownloadBtn" class="btn btn-secondary">⬇️ Download</button>
+                    <button type="button" id="resultShareBtn" class="btn btn-ghost">🔗 Share</button>
+                  </div>
+                </div>
+                <div id="resultPreviewBox" class="result-preview-box"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SIDE-BY-SIDE COMPARE -->
+        <section id="view-compare" class="view">
+          <div class="section-header">
+            <div>
+              <h2>⚖️ Compare Documents Side-by-Side</h2>
+              <p>Inspect two documents or scans side-by-side with synchronized zoom, pixel-level visual diff overlay, and similarity analysis.</p>
+            </div>
+            <div class="header-actions">
+              <label class="toggle-chip">
+                <input type="checkbox" id="compareSyncScroll" checked /> Sync Scroll
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="compareDiffToggle" /> Pixel Diff Heatmap
+              </label>
+              <label class="zoom-chip">Zoom
+                <input type="range" id="compareZoom" min="50" max="200" value="100" />
+                <span id="compareZoomVal">100%</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="compare-selectors">
+            <div class="compare-pick-card">
+              <h4>Document A (Original / Base)</h4>
+              <div class="source-btns">
+                <label class="btn btn-secondary btn-sm file-btn">💻 Device
+                  <input type="file" id="compareInputA" hidden />
+                </label>
+                <button type="button" id="compareStorageA" class="btn btn-ghost btn-sm">🗄️ Web Storage</button>
+              </div>
+              <div id="compareNameA" class="muted-small">No document selected</div>
+            </div>
+            <div class="compare-score-card">
+              <span>Similarity Score</span>
+              <strong id="compareSimilarity">--%</strong>
+              <small id="compareDiffSummary">Load both A &amp; B to compare</small>
+            </div>
+            <div class="compare-pick-card">
+              <h4>Document B (Revised / Target)</h4>
+              <div class="source-btns">
+                <label class="btn btn-secondary btn-sm file-btn">💻 Device
+                  <input type="file" id="compareInputB" hidden />
+                </label>
+                <button type="button" id="compareStorageB" class="btn btn-ghost btn-sm">🗄️ Web Storage</button>
+              </div>
+              <div id="compareNameB" class="muted-small">No document selected</div>
+            </div>
+          </div>
+
+          <div id="compareDiffPanel" class="compare-diff-strip" hidden>
+            <strong>Visual Pixel Diff Overlay (Red/Cyan = Changed Regions)</strong>
+            <canvas id="compareDiffCanvas"></canvas>
+          </div>
+
+          <div class="compare-panes">
+            <div class="compare-pane">
+              <div class="pane-title">Document A <span id="comparePageA"></span></div>
+              <div id="compareViewportA" class="compare-viewport">
+                <p class="muted-small">Select Document A from Device or Web Storage.</p>
+              </div>
+            </div>
+            <div class="compare-pane">
+              <div class="pane-title">Document B <span id="comparePageB"></span></div>
+              <div id="compareViewportB" class="compare-viewport">
+                <p class="muted-small">Select Document B from Device or Web Storage.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: FUSION FLOWS (BATCH PIPELINE) -->
+        <section id="view-flows" class="view">
+          <div class="section-header">
+            <div>
+              <h2>⚡ Fusion Flows — Automated Multi-Step Pipelines</h2>
+              <p>Chain multiple FileFusion operations into one repeatable workflow and run it on files from your device or Web Storage.</p>
+            </div>
+          </div>
+
+          <div class="flows-grid">
+            <div class="flow-builder-card">
+              <h4>1. Select Input File(s)</h4>
+              <div class="source-btns">
+                <label class="btn btn-primary btn-sm file-btn">💻 Browse Device
+                  <input type="file" id="flowDeviceInput" multiple hidden />
+                </label>
+                <button type="button" id="flowStorageBtn" class="btn btn-secondary btn-sm">🗄️ From Web Storage</button>
+              </div>
+              <div id="flowInputList" class="muted-small" style="margin-top:0.6rem;">No files queued yet.</div>
+
+              <h4 style="margin-top:1.2rem;">2. Configure Pipeline Steps</h4>
+              <div class="flow-steps-checklist">
+                <label class="flow-step-item"><input type="checkbox" id="flowRotateCheck" /> <span>Rotate Pages 90° CW</span></label>
+                <label class="flow-step-item"><input type="checkbox" id="flowWatermarkCheck" checked /> <span>Add Watermark</span>
+                  <input type="text" id="flowWatermarkText" value="FILEFUSION VERIFIED" class="inline-input" />
+                </label>
+                <label class="flow-step-item"><input type="checkbox" id="flowCompressCheck" checked /> <span>Target-Size Compress (KB)</span>
+                  <input type="number" id="flowCompressKB" value="350" min="30" max="50000" class="inline-input sm" />
+                </label>
+                <label class="flow-step-item"><input type="checkbox" id="flowProtectCheck" /> <span>Lock &amp; Protect Output</span>
+                  <input type="password" id="flowProtectPass" placeholder="Passcode" class="inline-input" />
+                </label>
+              </div>
+
+              <button type="button" id="runFlowBtn" class="btn btn-primary btn-block" style="margin-top:1rem;">🚀 Execute Fusion Flow</button>
+            </div>
+
+            <div class="flow-log-card">
+              <h4>Pipeline Execution Telemetry</h4>
+              <div id="flowExecutionLog" class="flow-telemetry">
+                <p class="muted-small">Choose input files and click Execute Fusion Flow to run all checked stages automatically.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: MY SPACE / WEB STORAGE -->
+        <section id="view-storage" class="view">
+          <div class="section-header">
+            <div>
+              <h2>🗄️ My Space &amp; Document Vault</h2>
+              <p>Isolated web storage for your account. Rename, preview, unlock, share via QR/Link, or open in any FileFusion tool.</p>
+            </div>
+            <div class="header-actions">
+              <label class="btn btn-primary file-btn">
+                ⬆️ Upload to Vault
+                <input type="file" id="vaultUploadInput" multiple hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="storage-toolbar">
+            <input type="search" id="vaultSearchInput" placeholder="Search saved or scanned files..." />
+            <div class="category-pills" id="vaultFilterPills">
+              <button type="button" class="cat-pill active" data-vfilter="all">All</button>
+              <button type="button" class="cat-pill" data-vfilter="scanned">Scanned</button>
+              <button type="button" class="cat-pill" data-vfilter="pdf">PDF</button>
+              <button type="button" class="cat-pill" data-vfilter="image">Images</button>
+              <button type="button" class="cat-pill" data-vfilter="office">Office/HTML</button>
+              <button type="button" class="cat-pill" data-vfilter="protected">Protected</button>
+            </div>
+          </div>
+
+          <div id="vaultGrid" class="vault-grid"></div>
+        </section>
+
+        <!-- VIEW 7: ACTIVITY & AUDIT LOG -->
+        <section id="view-activity" class="view">
+          <div class="section-header">
+            <div>
+              <h2>🕒 Account Activity &amp; Real-Time Audit Log</h2>
+              <p>Every action is recorded with exact weekday, calendar date, and timestamp.</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" id="exportActivityCsvBtn" class="btn btn-secondary">⬇️ Export Audit CSV</button>
+            </div>
+          </div>
+
+          <div class="account-audit-banner">
+            <div>
+              <span class="pill-tag">Account Identity</span>
+              <h3 id="auditAccName">--</h3>
+              <p>Account Created: <strong id="auditAccCreated">--</strong></p>
+            </div>
+            <div class="audit-kpis">
+              <div><span>Last Login</span><strong id="auditLastLogin">--</strong></div>
+              <div><span>Total Events</span><strong id="auditTotalEvents">0</strong></div>
+            </div>
+          </div>
+
+          <div class="activity-filter-bar">
+            <input type="search" id="activitySearchInput" placeholder="Filter by action (compress, scan, rename, share...)" />
+            <select id="activityTypeFilter">
+              <option value="all">All Event Types</option>
+              <option value="ACCOUNT">Account &amp; Auth</option>
+              <option value="SCAN">Scanning</option>
+              <option value="COMPRESS">Compression</option>
+              <option value="CONVERT">Conversion</option>
+              <option value="PDF_OP">Split / Merge / Organize / Repair</option>
+              <option value="EDIT_SEC">Edit / Sign / Watermark / Lock</option>
+              <option value="VAULT">Rename / Upload / Share / Delete</option>
+            </select>
+          </div>
+
+          <div id="activityTimeline" class="activity-timeline"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile / Android APK Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" aria-label="Quick Mobile Navigation">
+      <button type="button" class="mob-nav-btn active" data-nav="dashboard"><span>🏠</span><small>Home</small></button>
+      <button type="button" class="mob-nav-btn" data-nav="scanner"><span>📷</span><small>Scan</small></button>
+      <button type="button" class="mob-nav-btn" data-nav="tools"><span>🛠️</span><small>Tools</small></button>
+      <button type="button" class="mob-nav-btn" data-nav="compare"><span>⚖️</span><small>Compare</small></button>
+      <button type="button" class="mob-nav-btn" data-nav="storage"><span>🗄️</span><small>Space</small></button>
+    </nav>
+  </div>
+
+  <!-- MODAL: WEB STORAGE FILE PICKER -->
+  <div id="storagePickerModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Select File(s) from My Space</h3>
+        <button type="button" class="icon-btn" data-close-modal="storagePickerModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="storagePickerList" class="picker-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="storagePickerModal">Cancel</button>
+        <button type="button" id="confirmStoragePickBtn" class="btn btn-primary">Use Selected File(s)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RENAME FILE -->
+  <div id="renameModal" class="modal-backdrop" hidden>
+    <div class="modal-card sm">
+      <div class="modal-head">
+        <h3>Rename Document</h3>
+        <button type="button" class="icon-btn" data-close-modal="renameModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>New File Name</span>
+          <input type="text" id="renameInput" />
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="renameModal">Cancel</button>
+        <button type="button" id="confirmRenameBtn" class="btn btn-primary">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SHARE FILE VAULT -->
+  <div id="shareModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🔗 Share Saved / Scanned File</h3>
+        <button type="button" class="icon-btn" data-close-modal="shareModal">✕</button>
+      </div>
+      <div class="modal-body share-modal-body">
+        <div class="share-qr-col">
+          <canvas id="shareQrCanvas" width="168" height="168"></canvas>
+          <small>Visual Share Pass ID</small>
+        </div>
+        <div class="share-info-col">
+          <h4 id="shareFileName">--</h4>
+          <p id="shareFileMeta" class="muted-small">--</p>
+          <label class="field">
+            <span>Shareable Vault Token / URI</span>
+            <input type="text" id="shareLinkInput" readonly />
+          </label>
+          <div class="share-btn-grid">
+            <button type="button" id="nativeShareBtn" class="btn btn-primary btn-sm">📤 System Share</button>
+            <button type="button" id="copyShareLinkBtn" class="btn btn-secondary btn-sm">📋 Copy Share Link</button>
+            <button type="button" id="downloadSharePassBtn" class="btn btn-ghost btn-sm">🪪 Download HTML Share Card</button>
+            <a id="emailShareAnchor" class="btn btn-ghost btn-sm" href="#">✉️ Email Info</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FILE PREVIEW & UNLOCK -->
+  <div id="previewModal" class="modal-backdrop" hidden>
+    <div class="modal-card lg">
+      <div class="modal-head">
+        <h3 id="previewModalTitle">Preview</h3>
+        <button type="button" class="icon-btn" data-close-modal="previewModal">✕</button>
+      </div>
+      <div id="previewModalBody" class="modal-body preview-modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="previewModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ACCOUNT SWITCH VERIFY -->
+  <div id="switchVerifyModal" class="modal-backdrop" hidden>
+    <div class="modal-card sm">
+      <div class="modal-head">
+        <h3>Switch Account</h3>
+        <button type="button" class="icon-btn" data-close-modal="switchVerifyModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="form-hint">Enter password for <strong id="switchTargetUser">--</strong> to unlock their vault.</p>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="switchTargetPass" placeholder="Password" />
+        </label>
+        <div id="switchTargetErr" class="form-error" hidden></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="switchVerifyModal">Cancel</button>
+        <button type="button" id="confirmSwitchBtn" class="btn btn-primary">Switch Account</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/store.js"></script>
+  <script defer src="js/engines.js"></script>
+  <script defer src="js/tools.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
